@@ -1509,7 +1509,18 @@
 
     let sb;
     try {
-      sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      // flowType: 'implicit' is deliberate — @supabase/supabase-js v2 defaults to
+      // PKCE, which breaks the "I entered my email on my laptop but clicked the
+      // link on my phone" path. PKCE stashes a code_verifier in the initiating
+      // device's localStorage and the email link carries only `?code=…`; a
+      // different device opening that link has no verifier, so the exchange
+      // fails and the user bounces back to the sign-in screen as if nothing
+      // happened. The implicit flow puts `#access_token=…&refresh_token=…`
+      // straight in the redirect URL hash instead, so whichever device opens
+      // the link gets signed in — which is what magic-link auth is for.
+      sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { flowType: 'implicit' },
+      });
     } catch (err) {
       showFatal('Failed to init Supabase: ' + err.message);
     }
